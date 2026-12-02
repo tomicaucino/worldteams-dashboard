@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Priorización de pipeline</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a sales ops report, calm and exact, like a newspaper graphics desk
+   IDEA: a pipeline review sheet a sales lead brings to the weekly meeting
+   PICTURE: the potential by temperature matrix, the decision at a glance
+   COLOUR and TYPE: brand palette, cream ground, deep teal band, lime and magenta accents; Space Grotesk
+   LAYOUT: title band, sticky filters, three tabs: dashboard, leads, respuestas */
+:root{color-scheme:light dark;
+--bg:light-dark(#fff7f3,#131313);--ink:light-dark(#131313,#fff7f3);--mute:light-dark(#6b5a55,#c4b3ad);--deep:#142d2b;--plum:#3e0d2a;--pink:#ffbdf4;--mag:#f900a8;--taupe:#d4b5aa;
+--line:light-dark(#eadcd5,#33302e);--mist:light-dark(#f6ebe6,#1f1d1c);--green:#58958c;--green2:light-dark(#3a6e66,#8fc8bf);--lime:#d2f176;
+--hot:#f900a8;--card:light-dark(#ffffff,#1c1c1c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Space Grotesk",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.num{font-family:"Space Grotesk","Space Grotesk",sans-serif;font-weight:700}
+.band{padding:clamp(22px,3.5vw,48px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header.band{background:var(--green);color:#131313;padding-bottom:0}
+header h1{font-size:clamp(28px,4.2vw,46px);line-height:1.05;margin:0 0 10px;text-wrap:balance;max-width:26ch}
+header p{margin:0 0 22px;max-width:70ch;opacity:.92}
+nav.tabs{display:flex;gap:4px;flex-wrap:wrap}
+nav.tabs a{color:#131313;text-decoration:none;padding:12px 18px;border-radius:10px 10px 0 0;font-weight:600;min-height:44px;display:inline-flex;align-items:center}
+nav.tabs a[aria-current=page]{background:var(--bg);color:var(--ink)}
+nav.tabs a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--green2);outline-offset:2px}
+.filters{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:12px max(5vw,16px)}
+.filters .wrap{display:grid;grid-template-columns:repeat(5,minmax(0,1fr)) auto;gap:10px 14px;align-items:end}
+.fg{display:flex;flex-direction:column;gap:4px;position:relative}
+.fg>span{font-size:13px;color:var(--mute);font-weight:600}
+.dd{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:500 15px "Space Grotesk",sans-serif;cursor:pointer;text-align:left}
+.dd span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dd::after{content:"";flex:none;width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg) translateY(-2px)}
+.dd.on{border-color:var(--green);box-shadow:inset 0 0 0 1px var(--green);background:light-dark(#eef5f3,#142d2b)}
+.menu{position:absolute;top:100%;left:0;right:0;margin-top:4px;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(20,32,31,.14);padding:6px;z-index:20;min-width:180px}
+.menu label{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:8px;cursor:pointer;font-size:15px;min-height:40px}
+.menu label:hover{background:var(--mist)}
+.menu input{width:18px;height:18px;accent-color:var(--green)}
+.menu .all{border-top:1px solid var(--line);margin-top:4px;padding-top:6px}
+.menu .all button{all:unset;cursor:pointer;color:var(--green2);font-weight:600;font-size:14px;padding:6px 10px}
+.reset{background:none;border:0;color:var(--green2);font:600 14px "Space Grotesk",sans-serif;cursor:pointer;min-height:44px;padding:6px 4px;text-decoration:underline;white-space:nowrap}
+.count{font-size:14px;color:var(--mute);grid-column:1/-1;margin-top:-2px}
+section[hidden]{display:none}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:12px;margin-bottom:28px}
+.kpi{border-top:3px solid var(--green);padding:10px 2px 0}
+.kpi .num{font-size:clamp(26px,3.4vw,36px);line-height:1.1;white-space:nowrap}
+.kpi small{display:block;color:var(--mute);font-size:13px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:28px 40px}
+.panel h2{font-size:20px;margin:0 0 4px}
+.panel .sub{font-size:14px;color:var(--mute);margin:0 0 14px}
+.matrix{display:grid;grid-template-columns:7.5em repeat(3,minmax(0,1fr)) 4em;gap:4px;font-size:14px}
+.matrix .h{font-weight:600;color:var(--mute);padding:4px;text-align:center}
+.matrix .r{font-weight:600;padding:8px 4px;align-self:center}
+.cell{border-radius:8px;padding:14px 6px;text-align:center;font-family:"Space Grotesk",sans-serif;font-size:22px;font-weight:700;position:relative}
+.cell small{display:block;font:500 12px "Space Grotesk",sans-serif;opacity:.85}
+.tot{text-align:center;align-self:center;font-weight:600}
+.bars{display:flex;flex-direction:column;gap:9px}
+.bar{display:grid;grid-template-columns:minmax(0,9.5em) minmax(0,1fr) 9.5em;gap:10px;align-items:center;font-size:14px}
+.bar .t{height:22px;background:var(--mist);border-radius:4px;overflow:hidden;display:flex}
+.bar .t i{display:block;height:100%}
+.bar b{text-align:right;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.lg{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin:-6px 0 12px}
+.lg span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;background:var(--c)}
+.top{width:100%;border-collapse:collapse;font-size:14px}
+.top td,.top th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.top th{font-weight:600;color:var(--mute);font-size:13px}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tier{display:inline-block;min-width:26px;text-align:center;border-radius:6px;padding:1px 7px;font-weight:700;font-size:13px}
+.tA{background:var(--green);color:#fff}.tB{background:var(--lime);color:#142d2b}.tC{background:var(--pink);color:var(--plum)}.tD{background:var(--taupe);color:var(--plum)}
+.tp{font-weight:600}span.tp{display:inline-block;border-radius:999px;padding:1px 10px;font-size:13px}.tp.Hot{background:var(--mag);color:#fff}.tp.Warm{background:var(--pink);color:var(--plum)}.tp.Cold{background:var(--green);color:#fff}
+.tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.tools input{font:16px "Space Grotesk",sans-serif;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);min-height:44px;width:min(100%,320px)}
+.tools label{font-size:14px;display:flex;gap:6px;align-items:center;min-height:44px}
+.scroll{overflow-x:auto}
+table.leads{width:100%;border-collapse:collapse;font-size:14px}
+.leads th{background:var(--bg);text-align:left;font-size:13px;color:var(--mute);border-bottom:2px solid var(--ink);padding:8px 6px;white-space:nowrap}
+.leads th button{all:unset;cursor:pointer;font-weight:600}
+.leads th button:focus-visible{outline:3px solid var(--green2)}
+.leads td{padding:7px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+.leads tr.grp td{background:var(--mist);font-family:"Space Grotesk",sans-serif;font-weight:700;font-size:15px;padding:10px 6px}
+.empty{padding:28px;text-align:center;color:var(--mute)}
+.ans{max-width:820px}
+.ans h2{font-size:clamp(22px,2.6vw,28px);margin:34px 0 10px;line-height:1.15}
+.ans h2:first-child{margin-top:0}
+.ans p,.ans li{max-width:70ch}
+.ans ul{padding-left:1.2em}.ans li{margin:6px 0}
+.pts{border-collapse:collapse;font-size:14px;margin:12px 0 6px;width:100%;max-width:560px}
+.pts td,.pts th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}
+.pts th{color:var(--mute);font-size:13px}
+.callout{background:var(--mist);border-radius:10px;padding:14px 18px;margin:14px 0}
+.note{font-size:13px;color:var(--mute)}
+footer{color:var(--mute);font-size:13px}
+@media(max-width:900px) and (min-width:601px){.filters .wrap{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.stack tr.grp{display:block}.stack tr.grp td{padding-inline-start:6px}.stack tr.grp td::before{display:none}
+.bar{grid-template-columns:minmax(0,7em) minmax(0,1fr) 8.5em}.filters{position:static}.filters .wrap{grid-template-columns:repeat(2,minmax(0,1fr))}.matrix{grid-template-columns:6em repeat(3,minmax(0,1fr)) 3em}.cell{font-size:18px}}
+@media(prefers-reduced-motion:no-preference){.bar .t i,.cell{transition:width .35s ease,background-color .35s ease}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<h1 id="title">161 cuentas en el pipeline, 13 para atacar esta semana</h1>
+<p>Análisis de las cuentas de la hoja DATA, priorizadas con un score de 0 a 100 que combina temperatura, potencial, MRR y etapa. Usá los filtros para ver cualquier segmento.</p>
+<nav class="tabs" aria-label="Secciones">
+<a href="#dashboard" id="tab-dashboard">Dashboard</a>
+<a href="#leads" id="tab-leads">Leads priorizados</a>
+<a href="#respuestas" id="tab-respuestas">Respuestas</a>
+</nav>
+</div></header>
+
+<div class="filters" id="filters"><div class="wrap" id="fwrap"></div></div>
+
+<main>
+<section id="dashboard" class="band"><div class="wrap">
+<div class="kpis" id="kpis"></div>
+<div class="grid2">
+<div class="panel" id="p-matrix"><h2>Potencial y temperatura</h2><p class="sub">Cantidad de deals y MRR potencial en cada cruce. Cuanto más oscuro, más deals.</p><div id="matrix"></div></div>
+<div class="panel" id="p-hunter"><h2>Carga por hunter</h2><p class="sub">Deals de cada hunter, separados por prioridad.</p><div class="lg" id="lg-tier"></div><div class="bars" id="b-hunter"></div></div>
+<div class="panel" id="p-stage"><h2>Deals por etapa</h2><p class="sub">Más de la mitad del pipeline sigue en Pending.</p><div class="bars" id="b-stage"></div></div>
+<div class="panel" id="p-origin"><h2>Calidad por origen</h2><p class="sub">Deals por origen del lead y qué parte es Low Potential (incluye orígenes combinados).</p><div class="lg"><span style="--c:var(--green)">Mid o High</span><span style="--c:var(--hot)">Low</span><span style="--c:light-dark(#c9bcb6,#55504d)">Sin dato</span></div><div class="bars" id="b-origin"></div></div>
+<div class="panel" id="p-size"><h2>Tamaño de empresa</h2><p class="sub">Deals y MRR potencial por Company Size.</p><div class="bars" id="b-size"></div></div>
+<div class="panel" id="p-top"><h2>Las 10 primeras para atacar</h2><p class="sub">Mayor score dentro del filtro actual.</p><div class="scroll"><table class="top stack" id="t-top"></table></div></div>
+</div>
+</div></section>
+
+<section id="leads" class="band" hidden><div class="wrap">
+<div class="tools">
+<input type="search" id="q" placeholder="Buscar cuenta, contacto u origen" aria-label="Buscar">
+<label><input type="checkbox" id="grp" checked> Agrupar por hunter</label>
+</div>
+<div class="scroll"><table class="leads stack" id="t-leads"></table></div>
+<p class="note">Rank es la posición dentro de cada hunter según el filtro actual. Hacé clic en un encabezado para ordenar.</p>
+</div></section>
+
+<section id="respuestas" class="band" hidden><div class="wrap ans" id="ans">
+<h2>1. Orden de prioridad</h2>
+<p>Armé un score de 0 a 100 con cuatro factores. Cada opción vale un valor entre 0 y 1 que se multiplica por el peso de la variable:</p>
+<div class="scroll"><table class="pts stack">
+<thead><tr><th>Variable</th><th>Peso</th><th>Opción</th><th class="n">Puntos</th></tr></thead>
+<tbody>
+<tr><td>Temperatura</td><td>35%</td><td>Hot / Warm / Cold</td><td class="n">35 / 17,5 / 0</td></tr>
+<tr><td>Potencial (Lead Quality)</td><td>30%</td><td>High / Mid / Low</td><td class="n">30 / 15 / 0</td></tr>
+<tr><td>MRR</td><td>25%</td><td>MRR dividido 6.000 (sin dato se toma 2.000)</td><td class="n">0 a 25</td></tr>
+<tr><td>Etapa</td><td>10%</td><td>Contract Signed / Open Process / Discovery / Pending</td><td class="n">10 / 6,7 / 3,3 / 0</td></tr>
+</tbody></table></div>
+<p class="note">Si falta Lead Quality uso Client Potential con la misma escala.</p>
+<p>Con el score separo las cuentas en 4 grupos: <span class="tier tA">A</span> 60 o más, atacar esta semana. <span class="tier tB">B</span> 45 a 60, seguimiento semanal. <span class="tier tC">C</span> 30 a 45, contacto cada 15 días. <span class="tier tD">D</span> menos de 30, nurturing.</p>
+<p>Arrancaría por las cuentas Hot que ya están en proceso y tienen buen MRR: Linn Tax and Accounting, Altero Construction, Noam y MZK Architecture. Son las que se pueden cerrar más rápido.</p>
+<div class="callout"><strong>High Potential/Cold contra Low Potential/Hot.</strong> En el día a día priorizo la Hot, por eso la temperatura pesa un poco más (35 contra 30). Un cierre cercano trae ingresos ya y libera tiempo del hunter. La High/Cold pasa adelante si su MRR es bastante mayor o si está en una etapa más avanzada. No la dejo de lado: la sigo con nurturing hasta que se caliente.</div>
+<p>Por hunter (ver la tab Leads priorizados): Martina tiene 97 de los 161 deals (60%) y 57 están en Pending. Está sobrecargada, propondría pasar parte de sus deals C y D a Estefania o Malena.</p>
+
+<h2>2. KPIs para que el proceso no se estanque</h2>
+<ul>
+<li><strong>Conversión.</strong> Porcentaje de leads que terminan en venta, por equipo, por hunter y por origen, y la conversión entre etapas (Discovery, Open Process, Contract Signed).</li>
+<li><strong>Días en cada etapa.</strong> Tiempo promedio en cada etapa y porcentaje de deals que no avanzan hace más de 30 días. Hoy 87 de 161 deals (54%) están en Pending.</li>
+<li><strong>MRR ponderado del pipeline.</strong> MRR por probabilidad según temperatura (supuesto: Hot 60%, Warm 30%, Cold 10%) y cómo cambia cada semana.</li>
+</ul>
+
+<h2>3. Información que falta</h2>
+<ul>
+<li>Complejidad del proyecto.</li>
+<li>Motivo de contacto y el dolor que quiere resolver.</li>
+<li>Nivel de compromiso del lead.</li>
+<li>Si hubo contacto con el sponsor y si validó el presupuesto.</li>
+<li>Fecha del último contacto y del próximo paso. Solo tenemos la fecha de la primera reunión, así que no se puede ver qué deals están frenados.</li>
+<li>Fecha estimada de cierre y probabilidad por etapa.</li>
+<li>Datos incompletos: 29 deals sin MRR, 121 sin Client Potential, 2 sin Lead Quality y la columna Amount está vacía o en 0 en todos.</li>
+<li>No está claro en qué se diferencian Lead Quality y Client Potential, y Company Size no se usa para calificar.</li>
+<li>Info comercial: quién decide, presupuesto, necesidad y plazos, y si están viendo a la competencia.</li>
+<li>Hay duplicados (Trilon Group y Dewan aparecen dos veces) y la consigna habla de 163 cuentas pero DATA tiene 161.</li>
+<li>Hay un deal de Dewan Architects asignado a Camila Brugger, que no es una de las tres hunters. Lo pasaría a Malena, que ya tiene otro contacto de Dewan, o vería de qué se trata.</li>
+</ul>
+
+<h2>4. Si el 80% de los leads fueran Low Potential</h2>
+<ul>
+<li>Cambiaría el mensaje de la landing para que resuene más con los problemas y requerimientos de los visitantes interesados.</li>
+<li>Calificaría antes de la reunión con un formulario simple (tamaño, facturación, proyectos por año) y un puntaje automático en el CRM.</li>
+<li>Los Low no ocuparían agenda de los hunters: irían a un circuito automático de emails, demo grabada u oferta más simple.</li>
+<li>Revisaría la inversión por fuente según calidad. Hoy WEB PAID MEDIA tiene 44% de leads Low (14 de 32) y LEADGEN 15%. Ajustaría la segmentación de paid.</li>
+<li>Definiría bien el cliente ideal y mediría todos los meses el porcentaje de leads High y Mid por fuente.</li>
+</ul>
+</div></section>
+</main>
+<footer class="band"><div class="wrap">Fuente: hoja DATA del ejercicio (161 deals). El MRR ponderado usa probabilidades supuestas por temperatura.</div></footer>
+
+<script>
+{
+const RAW=[["Dewan Architects & Engineers - Ahmed Nada - Dubai", "2025-10-29", "Big", "Mid", "", "Pending", "LEADGEN", "Camila Brugger", "Cold", 6000], ["YODEZEEN - Serhii Zvaholskyi - 2025", "2025-12-24", "Medium", "Mid", "Mid", "Discovery", "WEB PAID MEDIA", "Estefania", "Warm", 900], ["Brooks & Falotico Chuck & Yoram Lepair - 2025", "2025-12-29", "Medium", "Mid", "Mid", "Contract Signed", "HUNTING", "Estefania", "Hot", 1500], ["MTX Hospitality - Mark Nastri & Al Karmali - 1/6/26", "2026-01-07", "Medium", "Low", "Mid", "Open Process", "WEB PAID MEDIA", "Estefania", "Warm", 5200], ["Heitler Houstoun Architects - Alex Korby - 2026", "2026-01-13", "Medium", "Mid", "Mid", "Open Process", "BUSINESS OF ARCHITECTURE", "Estefania", "Warm", 2000], ["Hummel Architects - Scott Straubhar", "2026-01-21", "Medium", "Mid", "High", "Discovery", "REFERRAL", "Estefania", "Warm", null], ["Pooni Group - Gary Pooni - 2026", "2026-01-28", "Medium", "Low", "", "Open Process", "RECONNECTING; LEADGEN", "Estefania", "Warm", 2000], ["Gallet Architecture - Nagib Madi - 2025", "2025-11-14", "Small", "Mid", "Mid", "Pending", "LEADGEN", "Estefania", "Cold", 1500], ["Levin-Nariño Architects - Jorge Nariño - 2025", "2025-12-04", "Small", "Mid", "Mid", "Pending", "LEADGEN", "Estefania", "Warm", 900], ["OAT Studio - Taoran Zhao - 2025", "2025-12-10", "Small", "Low", "Low", "Pending", "REFERRAL", "Estefania", "Cold", 4200], ["Southeastern Laundry Equipment Sales - Frank Flood - 2025", "2025-12-11", "Small", "Low", "Low", "Open Process", "REFERRAL", "Estefania", "Hot", 2000], ["Top Line Welding Services - Suzy Hernandez - 2025", "2025-12-11", "Small", "Low", "Low", "Open Process", "WEB PAID MEDIA", "Estefania", "Hot", 600], ["Altero Construction - Elie AlChaer - 2025", "2025-12-17", "Small", "Mid", "Mid", "Open Process", "REFERRAL", "Estefania", "Hot", 3900], ["Pennington Design Group - Meg Pennington - 2025", "2025-12-18", "Small", "Mid", "Mid", "Pending", "LEADGEN", "Estefania", "Cold", 5000], ["Edifice Design LLC - Iffy Mogbo - 2025", "2025-12-30", "Small", "Low", "Low", "Open Process", "WEB PAID MEDIA", "Estefania", "Hot", 2000], ["bB|A Studios, Inc + Ben Borukhim + 2026", "2026-01-02", "Small", "Mid", "Mid", "Open Process", "RECONNECTING", "Estefania", "Hot", 2500], ["Alliant Real Estate and Financial Services - Sam Roham - 2026", "2026-01-07", "Small", "Low", "Low", "Pending", "WEB PAID MEDIA", "Estefania", "Warm", 500], ["Peripherie Design Studio - William Liow - 2026", "2026-01-08", "Small", "Mid", "Mid", "Contract Signed", "BUSINESS OF ARCHITECTURE", "Estefania", "Warm", 2500], ["David Ericsson Studio - David Ericsson - 2026", "2026-01-08", "Small", "Mid", "Mid", "Pending", "REFERRAL", "Estefania", "Hot", 500], ["New York Code - Eric Hammond - 2026", "2026-01-12", "Small", "Low", "Low", "Open Process", "REFERRAL", "Estefania", "Warm", 3700], ["Rob Jennings - Rejen Architects", "2026-01-12", "Small", "Mid", "Mid", "Pending", "LEADGEN", "Estefania", "Warm", 1200], ["MZK Architecture+Design - Tony Jackson - 2026", "2026-01-13", "Small", "Low", "Low", "Contract Signed", "REFERRAL", "Estefania", "Hot", 6000], ["Stoop Design - Christopher Gongora - 2026", "2026-01-15", "Small", "Mid", "Mid", "Discovery", "BUSINESS OF ARCHITECTURE", "Estefania", "Warm", null], ["Candalla Architecture - Patrick Candalla - 2026", "2026-01-16", "Small", "Low", "Low", "Open Process", "HUNTING", "Estefania", "Cold", 5000], ["Delray Garden Center - Alberto Cantor - 2026", "2026-01-22", "Small", "Mid", "Low", "Open Process", "WEB PAID MEDIA", "Estefania", "Warm", 1500], ["Robin Chell Design - Robin & Kim", "2026-01-22", "Small", "Mid", "", "Discovery", "LEADGEN", "Estefania", "Cold", 350], ["Meredith Rebolledo Interior Design - 2026", "2026-01-27", "Small", "Mid", "", "Discovery", "LEADGEN", "Estefania", "Cold", null], ["Capstone Geogroup, LLC - Lance Croft - 2026", "2026-01-28", "Small", "Mid", "Mid", "Discovery", "LEADGEN", "Estefania", "Cold", 5000], ["jma studio - Jason Miller - 2026", "2026-01-28", "Small", "Low", "Low", "Discovery", "LEADGEN", "Estefania", "Cold", null], ["BY THE STUDIO - Leslie Ann Ann Chiu-Cai - 2026", "2026-01-29", "Small", "Mid", "Mid", "Discovery", "LEADGEN", "Estefania", "Warm", null], ["Kirksey Architecture - Jonathan Neal", "2025-07-01", "Big", "Mid", "High", "Pending", "IN PERSON EVENTS", "Malena", "Warm", null], ["MHTN Architects - Ryan Wallace - 2025", "2025-07-02", "Big", "High potential", "High", "Pending", "LEADGEN", "Malena", "Cold", 1200], ["IRG Realty Advisors - Samuel Sidoine - 2025", "2025-09-24", "Big", "Mid", "Mid", "Pending", "LEADGEN", "Malena", "Warm", null], ["LJA Engineering, Inc - Joey Nelson - 2025", "2025-10-22", "Big", "Mid", "", "Pending", "LEADGEN", "Malena", "Cold", null], ["LGA Partners - David Schaefer", "2025-11-07", "Big", "Mid", "", "Pending", "LEADGEN", "Malena", "Cold", 6000], ["Page - Chris Ressler - 2025", "2025-11-24", "Big", "Mid", "", "Pending", "LEADGEN", "Malena", "Cold", 6000], ["LS3P ASSOCIATES LTD. - Kristie Ramey - 2025", "2025-11-25", "Big", "Mid", "", "Pending", "LEADGEN", "Malena", "Cold", 3700], ["OCI Group - Art Bedela - 2025", "2025-11-27", "Big", "Mid", "", "Pending", "LEADGEN", "Malena", "Warm", 1500], ["Modon - Ahmad Othman Ayyad - 2025", "2025-12-04", "Big", "Mid", "", "Discovery", "LEADGEN", "Malena", "Cold", null], ["NV5 - Joseph Menzer - 2025", "2025-12-05", "Big", "Mid", "", "Open Process", "LEADGEN", "Malena", "Warm", null], ["Denton House - Colin Olson - 2025", "2025-12-11", "Big", "Mid", "", "Open Process", "LEADGEN", "Malena", "Warm", 900], ["STV - Matt Barkley - 2025", "2025-12-22", "Big", "High potential", "", "Pending", "LEADGEN", "Malena", "Cold", 5000], ["Dewan Architects & Engineers - Khristine Sumo - 2025", "2025-12-26", "Big", "Mid", "", "Open Process", "LEADGEN", "Malena", "Warm", 6000], ["Faulkner Design Group - Thomas Nguyen - 2025", "2025-07-10", "Medium", "Low", "Mid", "Pending", "LEADGEN", "Malena", "Hot", null], ["GKC Architecture & Design - Fernando Lozano - 2025", "2025-07-17", "Medium", "Mid", "Mid", "Open Process", "LEADGEN", "Malena", "Warm", 2800], ["Heights Venture - Lance Lilly", "2025-09-11", "Medium", "High potential", "Mid", "Pending", "LEADGEN", "Malena", "Warm", 3400], ["Focus Design Interiors - Karen Dudley - 2025", "2025-09-18", "Medium", "Mid", "Low", "Pending", "LEADGEN", "Malena", "Warm", 900], ["CodeGreen - John lashley - AIA - 2025", "2025-09-19", "Medium", "Mid", "Low", "Pending", "IN PERSON EVENTS; LEADGEN", "Malena", "Warm", 1200], ["Poss Architecture + Planning And Interior Design - New Deal", "2025-10-17", "Medium", "Mid", "", "Pending", "LEADGEN", "Malena", "Warm", 5000], ["Miller Arch - Ben butler - 2025", "2025-10-28", "Medium", "High potential", "", "Pending", "REFERRAL", "Malena", "Warm", 3400], ["OMG Commerce - Bill Cover - 2025", "2025-11-13", "Medium", "Mid", "", "Pending", "REFERRAL", "Malena", "Hot", 4500], ["Resolut Engineering - Drayton Bailey - 2025", "2025-11-21", "Medium", "High potential", "", "Pending", "LEADGEN", "Malena", "Hot", 1200], ["Lithos Group - Nick Moutzouris - 2025", "2025-12-01", "Medium", "Mid", "", "Pending", "LEADGEN", "Malena", "Warm", 3400], ["Omniplan - Martin Medina - 2025", "2025-12-05", "Medium", "Mid", "", "Open Process", "LEADGEN", "Malena", "Warm", 350], ["Schenkel Shultz - Aaron Jacobson - 2026", "2026-01-23", "Medium", "Mid", "", "Open Process", "LEADGEN", "Malena", "Cold", 6000], ["AIA2025 - Ileana Schinder - Emilia Rojas - Warm", "2025-07-24", "Small", "Mid", "Mid", "Pending", "LEADGEN; IN PERSON EVENTS", "Malena", "Cold", 5000], ["SEK Architects - Stephen Kowalski - 2025", "2025-09-11", "Small", "Mid", "Mid", "Pending", "BUSINESS OF ARCHITECTURE", "Malena", "Warm", 2800], ["ELM ARCH - Edward Goodwin - 2025", "2025-10-07", "Small", "Mid", "", "Pending", "WEB PAID MEDIA", "Malena", "Warm", null], ["XX - Charles Crovitz - 2025", "2025-12-18", "Small", "Mid", "", "Open Process", "REFERRAL", "Malena", "Warm", 2500], ["Nomdz - Kim Dhatt - 2025", "2025-12-31", "Small", "Mid", "", "Pending", "REFERRAL", "Malena", "Hot", 2000], ["klpoa - Kacper Lastowiecki - 2026", "2026-01-14", "Small", "Mid", "", "Open Process", "WEB PAID MEDIA", "Malena", "Warm", 2500], ["Papadimos Group - Chris Papadimos - 2026", "2026-01-21", "Small", "Mid", "", "Open Process", "HUNTING", "Malena", "Warm", 1500], ["Linn Tax and Accounting - Mike Linn - 2026", "2026-01-26", "Small", "Mid", "", "Open Process", "REFERRAL", "Malena", "Hot", 6000], ["Pointe Homes - Carlos Villalobos - 2026 HB", "2026-01-27", "Small", "Mid", "", "Open Process", "WEB PAID MEDIA", "Malena", "Warm", 500], ["Trilon Group + Oinatz Uribe 2025", "2025-04-15", "Big", "High potential", "High", "Pending", "LEADGEN", "Martina", "Cold", 2800], ["Trilon Group - Oinatz Uribe/Nick DeMeo - 9/2025", "2025-09-16", "Big", "Mid", "", "Open Process", "LEADGEN", "Martina", "Cold", 3800], ["Terrapex - Jean-Marc Leger - 2025", "2025-10-24", "Big", "Mid", "", "Pending", "LEADGEN", "Martina", "Cold", null], ["Clayton Properties Group - Deal", "2025-12-19", "Big", "High potential", "", "Discovery", "LEADGEN", "Martina", "Cold", 6000], ["TNP - Nick Nelson", "2026-01-26", "Big", "High potential", "", "Discovery", "LEADGEN", "Martina", "Cold", 6000], ["Flad Architects - Steve Jackson", "2026-01-28", "Big", "High potential", "", "Discovery", "LEADGEN", "Martina", "Cold", null], ["Tsark Architecture - Greg Tsark - AIA2025", "2025-06-19", "Medium", "Low", "Low", "Pending", "IN PERSON EVENTS", "Martina", "Cold", 2800], ["ARK Architects - Frank Kholousi - 2025", "2025-09-16", "Medium", "Mid", "", "Pending", "WEB PAID MEDIA", "Martina", "Cold", 900], ["CCBG Architects, Inc. - Paul Ladensack - 2025", "2025-09-30", "Medium", "Mid", "", "Pending", "LEADGEN", "Martina", "Cold", null], ["Coli Studio INC - Milena Vargas - 10/7/25", "2025-10-14", "Medium", "Mid", "", "Pending", "WEB PAID MEDIA", "Martina", "Hot", 1800], ["WGD Consulting - Mark Salsberg - 2025", "2025-10-16", "Medium", "Mid", "", "Pending", "LEADGEN", "Martina", "Warm", null], ["Liton Lighting - Ash Esmailz - 10/10/25", "2025-10-23", "Medium", "Mid", "", "Pending", "WEB PAID MEDIA", "Martina", "Warm", 1600], ["Perks Deconstruction - Anna Perks - 2025", "2025-10-27", "Medium", "Low", "", "Pending", "REFERRAL", "Martina", "Cold", 5000], ["Finkle + Williams - Kimball - 2025", "2025-10-31", "Medium", "Mid", "", "Pending", "LEADGEN", "Martina", "Cold", null], ["Anderson Engineering Company Inc. - Ryan Eddy - 2025", "2025-11-06", "Medium", "Mid", "", "Pending", "LEADGEN", "Martina", "Cold", 900], ["Greck and Associates Limited - Eric Greck - 2025", "2025-11-10", "Medium", "Mid", "", "Pending", "LEADGEN", "Martina", "Cold", null], ["CosciaMoss Architects - Peter - 2025", "2025-11-12", "Medium", "Mid", "", "Pending", "LEADGEN", "Martina", "Cold", 1500], ["Lowney Architecture - Ancelmo Perez - 2025", "2025-11-18", "Medium", "High potential", "", "Pending", "LEADGEN", "Martina", "Cold", 1500], ["CITADEL Contractors INC - Chris Jackson - 2025", "2025-11-21", "Medium", "Mid", "", "Discovery", "REFERRAL", "Martina", "Cold", null], ["Agility Engineering - Karun Sreerama - 2025", "2025-11-25", "Medium", "Mid", "", "Open Process", "LEADGEN", "Martina", "Warm", null], ["Value Build Homes - Aaron Garner - 2025", "2025-11-28", "Medium", "High potential", "", "Pending", "WEB PAID MEDIA", "Martina", "Warm", 2800], ["906 Studio Architects + Interiors - Jeremy Clow - 2025", "2025-12-04", "Medium", "Mid", "", "Pending", "LEADGEN", "Martina", "Cold", 3400], ["Urban Strategies Inc. - Sirous Ghanbarzadeh", "2025-12-11", "Medium", "Mid", "", "Pending", "LEADGEN", "Martina", "Cold", 2800], ["Britacan - Kathryn Hill - 2025", "2025-12-15", "Medium", "Mid", "", "Pending", "LEADGEN", "Martina", "Cold", null], ["Monterey Lighting Solutions + Steven Spitzer", "2025-12-16", "Medium", "Low", "", "Pending", "REFERRAL", "Martina", "Warm", 2000], ["OMSdesk - Albert Fouerti - 2025", "2025-12-17", "Medium", "Low", "", "Open Process", "WEB PAID MEDIA", "Martina", "Warm", 2000], ["DeLuca Design Build - Jim Cimbalista", "2025-12-18", "Medium", "Mid", "", "Pending", "LEADGEN", "Martina", "Warm", 3800], ["Roth Sheppard Architects, LLP - Evynn Jones - 2026", "2026-01-09", "Medium", "Mid", "", "Open Process", "HUNTING", "Martina", "Warm", 4100], ["Dashti Design - Ali Dashti - 2026", "2026-01-12", "Medium", "Mid", "", "Open Process", "REFERRAL", "Martina", "Warm", 2500], ["Innova Technologies - Adriana Gonorazky - 2026", "2026-01-12", "Medium", "Mid", "", "Open Process", "REFERRAL", "Martina", "Warm", 500], ["Meier Architecture • Engineering - Thomas Kastner -2026", "2026-01-14", "Medium", "Mid", "", "Discovery", "LEADGEN", "Martina", "Cold", 350], ["ArnoldAnd - Matthew Arnold - 2025", "2025-03-31", "Small", "", "Mid", "Pending", "WEB PAID MEDIA", "Martina", "", 5000], ["Holly Nixon - Holly Nixon - 2025", "2025-04-25", "Small", "Mid", "", "Pending", "LEADGEN", "Martina", "Cold", 1500], ["MGD + Mariana Dagatti AIA2025", "2025-06-16", "Small", "Mid", "", "Pending", "IN PERSON EVENTS; LEADGEN", "Martina", "Warm", null], ["KURV Architecture DPC + Alexander Loyer Hughes", "2025-07-02", "Small", "", "", "Pending", "LEADGEN", "Martina", "Cold", 900], ["Code and Craft - Kori Keller 2025", "2025-07-11", "Small", "Mid", "Mid", "Pending", "LEADGEN", "Martina", "Warm", 1500], ["Verde Design Group Landscape Architects Inc. - New Deal", "2025-08-15", "Small", "Mid", "", "Pending", "LEADGEN", "Martina", "Cold", null], ["James Gonin - James Gonin - 2025", "2025-08-19", "Small", "Mid", "", "Pending", "LEADGEN", "Martina", "Cold", 1500], ["Mashini Design - Wael Mashini - 2025", "2025-09-04", "Small", "Mid", "", "Pending", "HUNTING", "Martina", "Cold", null], ["David Kennedy - David Kennedy Architect - 2025 (hunting)", "2025-09-09", "Small", "Mid", "", "Pending", "HUNTING", "Martina", "Cold", 3400], ["Tensor Engineering - Nicholas Santos - 2025", "2025-09-11", "Small", "Mid", "", "Pending", "WEB PAID MEDIA", "Martina", "Cold", 1500], ["Cityzen - John Smith - 2025", "2025-09-17", "Small", "Low", "", "Pending", "LEADGEN", "Martina", "Cold", 2800], ["Aqua Contractors - Ryan Carvajal - 2025", "2025-09-22", "Small", "Low", "", "Pending", "WEB PAID MEDIA", "Martina", "Cold", 2800], ["Florida Supply Group Inc. - Robert Kramer - 2025", "2025-09-24", "Small", "Low", "", "Pending", "WEB PAID MEDIA", "Martina", "Cold", 1200], ["Nicola Office of Architecture - Nick Nicola - 2025", "2025-09-25", "Small", "Mid", "", "Pending", "LEADGEN", "Martina", "Cold", 3400], ["Workshop 315 - Ryan Adanalian - 2025", "2025-10-16", "Small", "Low", "", "Pending", "LEADGEN", "Martina", "Cold", 5000], ["Scarlet Builds - Susan Scarlet-Macaw - 2025", "2025-10-22", "Small", "Mid", "", "Pending", "WEB PAID MEDIA", "Martina", "Cold", 1200], ["Patchett Design Group - Jesse Patchet - 10/2025", "2025-10-23", "Small", "Mid", "", "Pending", "HUNTING", "Martina", "Cold", 2200], ["DJSA Architecture, PC - Dennis Swart - 2025", "2025-10-27", "Small", "Mid", "", "Discovery", "LEADGEN", "Martina", "Cold", 6000], ["Dayhouse Studio - Dorothy Huntsman - 2025", "2025-10-30", "Small", "Mid", "", "Pending", "NEWSLETTER", "Martina", "Cold", 1200], ["Urban Stearns - Shy Cohen - 2025", "2025-10-31", "Small", "Mid", "", "Pending", "WEB PAID MEDIA", "Martina", "Hot", 900], ["Keystone Species - Eric Amyot - 2025", "2025-11-03", "Small", "Mid", "", "Pending", "LEADGEN", "Martina", "Cold", 3400], ["Bear Land Company - Jared Helmberger - 2025", "2025-11-05", "Small", "Mid", "", "Pending", "LEADGEN", "Martina", "Cold", null], ["Nika Agency - Ali Tassavor - 2025", "2025-11-06", "Small", "Mid", "", "Pending", "REFERRAL", "Martina", "Cold", 1500], ["Bridle Design - Christopher Bridle - 2025", "2025-11-10", "Small", "Mid", "", "Pending", "WEB PAID MEDIA", "Martina", "Warm", 4000], ["Global Build Collaborative - Aaron Ingebritson - 2025", "2025-11-11", "Small", "Mid", "", "Pending", "LEADGEN", "Martina", "Cold", 6000], ["Kampfire Partners - Heather McDaniel - 2025", "2025-11-17", "Small", "Mid", "", "Pending", "LEADGEN", "Martina", "Cold", 3400], ["Studio Katsibas Architecture - Adam Wilson Katsibas - 2025", "2025-11-18", "Small", "Mid", "", "Pending", "LEADGEN", "Martina", "Warm", 6000], ["Built Studio - Tyler Mikolajczak - 2025", "2025-11-20", "Small", "Mid", "", "Pending", "LEADGEN", "Martina", "Cold", 2800], ["SHIPPED HOSPITALITY - Spencer Vaundry - 2025", "2025-11-24", "Small", "Low", "", "Pending", "LEADGEN", "Martina", "Cold", 1500], ["SV Partners - Jacob Vance - 2025", "2025-12-01", "Small", "Low", "", "Pending", "LEADGEN", "Martina", "Cold", 6000], ["R Warner Design - Roger Warner - 2025", "2025-12-03", "Small", "Mid", "", "Pending", "LEADGEN", "Martina", "Cold", 6000], ["Paradox Interior Design - Giuseppe I Vacca - 2025", "2025-12-03", "Small", "Low", "", "Pending", "LEADGEN", "Martina", "Cold", 5000], ["Adorne - Tara Cross-Le Veque", "2025-12-03", "Small", "Mid", "", "Pending", "LEADGEN", "Martina", "Cold", 2800], ["My Drawing - Javier Mayol - 2025", "2025-12-04", "Small", "Low", "", "Pending", "WEB PAID MEDIA", "Martina", "Warm", 1500], ["Echo Architecture - Scott Schuster", "2025-12-04", "Small", "Mid", "", "Pending", "LEADGEN", "Martina", "Cold", 900], ["Milieu Studio Interiors LLC - Shera Nuss - 2025", "2025-12-05", "Small", "Low", "", "Open Process", "WEB PAID MEDIA", "Martina", "Cold", 500], ["Hullett Properties - Brett Walsh - 2025", "2025-12-05", "Small", "Low", "", "Open Process", "WEB PAID MEDIA", "Martina", "Warm", 500], ["Noam - Noam Hazan- 2025", "2025-12-09", "Small", "Mid", "", "Pending", "LEADGEN", "Martina", "Hot", 5000], ["Evolve Engineering - Stephen Stenberg - 2025", "2025-12-12", "Small", "Mid", "", "Pending", "WEB PAID MEDIA", "Martina", "Warm", 1500], ["DCR Built - Kevin Polasek - 2025", "2025-12-16", "Small", "Low", "", "Open Process", "WEB PAID MEDIA", "Martina", "Warm", 3900], ["Champagne Designs - Martha Champagne", "2025-12-16", "Small", "Mid", "", "Open Process", "LEADGEN", "Martina", "Warm", 350], ["Gordon Janowski - 2025", "2025-12-22", "Small", "Low", "", "Pending", "LEADGEN", "Martina", "Cold", 2000], ["Orik Vision - Kirlos Syfyen - 2026", "2026-01-05", "Small", "Low", "", "Discovery", "LEADGEN", "Martina", "Cold", 900], ["RESI Architecture - Corey DeManty", "2026-01-07", "Small", "Mid", "", "Discovery", "LEADGEN", "Martina", "Cold", 5000], ["Clokey Companies - Brandon Clokey - 2026", "2026-01-08", "Small", "Low", "", "Discovery", "LEADGEN", "Martina", "Cold", 5000], ["Baya Build - James Casper - 2026", "2026-01-08", "Small", "Mid", "", "Open Process", "WEB PAID MEDIA", "Martina", "Warm", 4000], ["Plageman Architecture - John Plageman - 2026", "2026-01-09", "Small", "Mid", "", "Open Process", "BUSINESS OF ARCHITECTURE", "Martina", "Warm", 2000], ["InFill Studio - Joe Harrington - 2026", "2026-01-12", "Small", "Mid", "", "Open Process", "BUSINESS OF ARCHITECTURE", "Martina", "Warm", 6000], ["ZEL Architecture - Lyla Warner", "2026-01-13", "Small", "Mid", "", "Open Process", "LEADGEN", "Martina", "Warm", 500], ["Sazan Inc - Mohammad Jalalpour - 2026", "2026-01-14", "Small", "Mid", "", "Open Process", "REFERRAL", "Martina", "Hot", 2000], ["Christina Kelley Interiors - Christina Kelley", "2026-01-15", "Small", "Mid", "", "Open Process", "REFERRAL", "Martina", "Warm", 2000], ["Determined By Design - Kia Weatherspoon", "2026-01-15", "Small", "Mid", "", "Open Process", "REFERRAL", "Martina", "Warm", 2000], ["SHB Studio - Kuan-Hao Chen - 2026", "2026-01-16", "Small", "Low", "", "Discovery", "WEB PAID MEDIA", "Martina", "Cold", 5000], ["Twenty Three Calvin - Matthew Rosen - 2026", "2026-01-19", "Small", "Mid", "", "Open Process", "WEB PAID MEDIA", "Martina", "Warm", 2000], ["Ericksong Architects - Gary Erickson - 2026", "2026-01-20", "Small", "Low", "", "Discovery", "WEB PAID MEDIA", "Martina", "Cold", 6000], ["TOG Engineering - Jimmy Whowell - 2026", "2026-01-21", "Small", "Mid", "", "Open Process", "WEB PAID MEDIA", "Martina", "Warm", 500], ["UNUM: collaborative, LLC - New Deal", "2026-01-22", "Small", "Mid", "", "Open Process", "LEADGEN", "Martina", "Warm", 2800], ["Orange Made architecture - Carolina Civarolo - 2026", "2026-01-22", "Small", "Mid", "", "Discovery", "LEADGEN", "Martina", "Cold", 900], ["McCabe By Design - Deal", "2026-01-22", "Small", "Low", "", "Discovery", "LEADGEN", "Martina", "Cold", 500], ["Alfandre Architecture - Rick Alfandre - 2026", "2026-01-22", "Small", "Mid", "", "Open Process", "LEADGEN", "Martina", "Warm", null], ["Red Stag Construction Company - Zack Ward - 2026", "2026-01-23", "Small", "Low", "", "Discovery", "WEB PAID MEDIA", "Martina", "Cold", null], ["ODAA Design & Architecture - Stephanie McGregor", "2026-01-26", "Small", "Mid", "", "Open Process", "LEADGEN", "Martina", "Warm", 2800], ["NLS Engineering - Jake Maxey", "2026-01-27", "Small", "Low", "", "Discovery", "LEADGEN", "Martina", "Cold", null], ["Salt Design Studio", "2026-01-28", "Small", "Mid", "", "Open Process", "LEADGEN", "Martina", "Cold", 2800], ["WDI Architecture - Deal", "2026-01-28", "Small", "Low", "", "Discovery", "LEADGEN", "Martina", "Cold", 350], ["BZAHM", "2026-01-28", "Small", "Mid", "", "Discovery", "LEADGEN", "Martina", "Warm", null]];
+const L=(v)=>v||'Sin dato';
+const D=RAW.map(r=>{const [deal,date,size,lq,cp,stage,origin,hunter,temp,mrr]=r;
+const vt=temp==='Hot'?1:temp==='Warm'?.5:0;
+const vp=lq?(lq==='High potential'?1:lq==='Mid'?.5:0):(cp==='High'?1:cp==='Mid'?.5:0);
+const vm=(mrr==null?2000:mrr)/6000;
+const ve=stage==='Contract Signed'?1:stage==='Open Process'?2/3:stage==='Discovery'?1/3:0;
+const score=Math.round((35*vt+30*vp+25*vm+10*ve)*10)/10;
+const tier=score>=60?'A':score>=45?'B':score>=30?'C':'D';
+return {deal,date,size:L(size),lq:L(lq==='High potential'?'High':lq),cp:L(cp),stage,origin,hunter,temp:L(temp),mrr,score,tier}});
+const ACT={A:'Atacar esta semana',B:'Seguimiento semanal',C:'Contacto cada 15 días',D:'Nurturing'};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>n==null?'':'$'+Math.round(n).toLocaleString('es-AR');
+const pct=n=>Math.round(n*100)+'%';
+const uniq=(k,order)=>{const s=[...new Set(D.map(d=>d[k]))];return order?order.filter(o=>s.includes(o)).concat(s.filter(x=>!order.includes(x))):s.sort()};
+const GROUPS=[
+['hunter','Hunter',uniq('hunter',['Estefania','Malena','Martina','Camila Brugger'])],
+['size','Company size',uniq('size',['Big','Medium','Small','Sin dato'])],
+['lq','Lead quality',uniq('lq',['High','Mid','Low','Sin dato'])],
+['cp','Client potential',uniq('cp',['High','Mid','Low','Sin dato'])],
+['temp','Temperatura',uniq('temp',['Hot','Warm','Cold','Sin dato'])]];
+const F={};GROUPS.forEach(g=>F[g[0]]=new Set());
+const fw=document.getElementById('fwrap');
+fw.innerHTML=GROUPS.map(([k,lab,vals])=>`<div class="fg" data-k="${k}"><span id="l-${k}">${lab}</span><button class="dd" type="button" aria-haspopup="true" aria-expanded="false" aria-labelledby="l-${k} v-${k}"><span id="v-${k}">Todos</span></button><div class="menu" hidden>${vals.map(v=>`<label><input type="checkbox" value="${esc(v)}"> ${esc(v)}</label>`).join('')}<div class="all"><button type="button" data-clear>Ver todos</button></div></div></div>`).join('')+'<button class="reset" type="button" id="reset">Limpiar filtros</button><span class="count" id="count"></span>';
+const closeAll=ex=>fw.querySelectorAll('.fg').forEach(g=>{if(g===ex)return;g.querySelector('.menu').hidden=true;g.querySelector('.dd').setAttribute('aria-expanded','false')});
+const label=g=>{const s=F[g.dataset.k],b=g.querySelector('.dd');g.querySelector('.dd span').textContent=s.size?[...s].join(', '):'Todos';b.classList.toggle('on',s.size>0)};
+fw.addEventListener('click',e=>{const g=e.target.closest('.fg');
+if(e.target.closest('.dd')){const m=g.querySelector('.menu');closeAll(g);m.hidden=!m.hidden;g.querySelector('.dd').setAttribute('aria-expanded',String(!m.hidden));return}
+if(e.target.closest('[data-clear]')){F[g.dataset.k].clear();g.querySelectorAll('input').forEach(i=>i.checked=false);label(g);render()}});
+fw.addEventListener('change',e=>{const i=e.target;if(i.type!=='checkbox')return;const g=i.closest('.fg'),s=F[g.dataset.k];i.checked?s.add(i.value):s.delete(i.value);label(g);render()});
+document.addEventListener('click',e=>{if(!e.target.closest('.fg'))closeAll()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeAll()});
+document.getElementById('reset').addEventListener('click',()=>{Object.values(F).forEach(s=>s.clear());fw.querySelectorAll('input[type=checkbox]').forEach(i=>i.checked=false);fw.querySelectorAll('.fg').forEach(label);render()});
+const filtered=()=>D.filter(d=>GROUPS.every(([k])=>!F[k].size||F[k].has(d[k])));
+const TC={A:'var(--green)',B:'var(--lime)',C:'var(--pink)',D:'var(--taupe)'};
+document.getElementById('lg-tier').innerHTML=['A','B','C','D'].map(t=>`<span style="--c:${TC[t]}">${t}</span>`).join('');
+
+function bars(el,rows,max,valFmt){
+el.innerHTML=rows.length?rows.map(r=>`<div class="bar"><span>${esc(r.label)}</span><div class="t" role="img" aria-label="${esc(r.label)}: ${esc(r.text)}">${r.segs.map(s=>`<i style="width:${max?s.v/max*100:0}%;background:${s.c}" title="${esc(s.n)}: ${s.v}"></i>`).join('')}</div><b>${esc(r.text)}</b></div>`).join(''):'<p class="empty">Sin deals con este filtro.</p>'}
+
+let sortK=null,sortDir=-1;
+function render(){
+const X=filtered();
+document.getElementById('count').textContent=`${X.length} de ${D.length} deals`;
+const n=X.length,sum=X.reduce((a,d)=>a+(d.mrr||0),0);
+const w=X.reduce((a,d)=>a+(d.mrr||0)*(d.temp==='Hot'?.6:d.temp==='Warm'?.3:d.temp==='Cold'?.1:0),0);
+const hot=X.filter(d=>d.temp==='Hot').length,A=X.filter(d=>d.tier==='A').length,noM=X.filter(d=>d.mrr==null).length,pend=X.filter(d=>d.stage==='Pending').length;
+const K=[[n,'Deals'],[fmt(sum),'MRR potencial'],[fmt(w),'MRR ponderado'],[n?pct(hot/n):'0%','Hot'],[A,'Prioridad A'],[n?pct(pend/n):'0%','En Pending'],[n?pct(noM/n):'0%','Sin MRR']];
+document.getElementById('kpis').innerHTML=K.map(([v,l])=>`<div class="kpi"><div class="num">${v}</div><small>${l}</small></div>`).join('');
+// matrix
+const PL=['High','Mid','Low'],TL=['Hot','Warm','Cold'];
+let mx=1;const M=PL.map(p=>TL.map(t=>{const s=X.filter(d=>d.lq===p&&d.temp===t);mx=Math.max(mx,s.length);return s}));
+document.getElementById('matrix').innerHTML=`<div class="matrix"><div></div>${TL.map(t=>`<div class="h"><span class="tp ${t}">${t}</span></div>`).join('')}<div class="h">Total</div>`+
+PL.map((p,i)=>`<div class="r">${p}</div>`+M[i].map(s=>{const a=s.length/mx;return `<div class="cell" style="background:color-mix(in srgb,var(--green) ${Math.round(8+a*82)}%,light-dark(#fff,#1c1c1c));color:${a>.45?'#fff':'var(--ink)'}" title="${s.length} deals">${s.length}<small>${fmt(s.reduce((x,d)=>x+(d.mrr||0),0))}</small></div>`}).join('')+`<div class="tot">${M[i].reduce((x,s)=>x+s.length,0)}</div>`).join('')+'</div>'+
+(X.some(d=>d.lq==='Sin dato'||d.temp==='Sin dato')?`<p class="note">${X.filter(d=>d.lq==='Sin dato'||d.temp==='Sin dato').length} deal(s) sin potencial o temperatura no entran en la matriz.</p>`:'');
+// hunter
+const H=GROUPS[0][2].map(h=>{const s=X.filter(d=>d.hunter===h);return {label:h,text:`${s.length} · ${fmt(s.reduce((a,d)=>a+(d.mrr||0),0))}`,segs:['A','B','C','D'].map(t=>({n:'Prioridad '+t,v:s.filter(d=>d.tier===t).length,c:TC[t]})),tot:s.length}}).filter(r=>r.tot);
+bars(document.getElementById('b-hunter'),H,Math.max(1,...H.map(r=>r.tot)));
+const ST=['Pending','Discovery','Open Process','Contract Signed'].map(s=>{const x=X.filter(d=>d.stage===s);return {label:s,text:`${x.length} · ${fmt(x.reduce((a,d)=>a+(d.mrr||0),0))}`,segs:[{n:s,v:x.length,c:'light-dark(#142d2b,#58958c)'}],tot:x.length}});
+bars(document.getElementById('b-stage'),ST,Math.max(1,...ST.map(r=>r.tot)));
+const OR=['LEADGEN','WEB PAID MEDIA','REFERRAL','HUNTING','BUSINESS OF ARCHITECTURE','IN PERSON EVENTS','RECONNECTING','NEWSLETTER'].map(o=>{const x=X.filter(d=>d.origin.includes(o));const low=x.filter(d=>d.lq==='Low').length,nd=x.filter(d=>d.lq==='Sin dato').length;return {label:o.charAt(0)+o.slice(1).toLowerCase(),text:`${x.length} · ${x.length?pct(low/x.length):'0%'} Low`,segs:[{n:'Mid o High',v:x.length-low-nd,c:'var(--green)'},{n:'Low',v:low,c:'var(--hot)'},{n:'Sin dato',v:nd,c:'light-dark(#c9bcb6,#55504d)'}],tot:x.length}}).filter(r=>r.tot);
+bars(document.getElementById('b-origin'),OR,Math.max(1,...OR.map(r=>r.tot)));
+const SZ=['Big','Medium','Small'].map(s=>{const x=X.filter(d=>d.size===s);return {label:s,text:`${x.length} · ${fmt(x.reduce((a,d)=>a+(d.mrr||0),0))}`,segs:[{n:s,v:x.length,c:'var(--green)'}],tot:x.length}}).filter(r=>r.tot);
+bars(document.getElementById('b-size'),SZ,Math.max(1,...SZ.map(r=>r.tot)));
+const T10=[...X].sort((a,b)=>b.score-a.score).slice(0,10);
+document.getElementById('t-top').innerHTML=T10.length?`<thead><tr><th>Cuenta</th><th>Hunter</th><th>Temp.</th><th class="n">MRR</th><th class="n">Score</th></tr></thead><tbody>${T10.map(d=>`<tr><td>${esc(d.deal)}</td><td>${esc(d.hunter)}</td><td><span class="tp ${d.temp}">${esc(d.temp)}</span></td><td class="n">${fmt(d.mrr)}</td><td class="n"><span class="tier t${d.tier}">${d.score}</span></td></tr>`).join('')}</tbody>`:'<tbody><tr><td class="empty">Sin deals con este filtro.</td></tr></tbody>';
+renderLeads(X);
+}
+
+const COLS=[['hunter','Hunter'],['rank','Rank',1],['deal','Cuenta'],['size','Size'],['lq','Lead quality'],['cp','Client potential'],['temp','Temp.'],['stage','Etapa'],['origin','Origen'],['mrr','MRR',1],['score','Score',1],['tier','Prioridad'],['act','Acción']];
+const HO=['Estefania','Malena','Martina','Camila Brugger'];
+function renderLeads(X){
+const q=document.getElementById('q').value.trim().toLowerCase(),grp=document.getElementById('grp').checked;
+let Y=X.filter(d=>!q||(d.deal+' '+d.origin+' '+d.hunter).toLowerCase().includes(q)).map(d=>({...d,act:ACT[d.tier]}));
+const rk={};[...Y].sort((a,b)=>b.score-a.score).forEach(d=>{rk[d.hunter]=(rk[d.hunter]||0)+1;d.rank=rk[d.hunter]});
+const cmp=(a,b)=>{if(!sortK)return b.score-a.score;let x=a[sortK],y=b[sortK];if(x==null)return 1;if(y==null)return -1;return (typeof x==='number'?x-y:String(x).localeCompare(String(y)))*sortDir};
+Y.sort((a,b)=>grp?(HO.indexOf(a.hunter)-HO.indexOf(b.hunter))||cmp(a,b):cmp(a,b));
+const t=document.getElementById('t-leads');
+const head=`<thead><tr>${COLS.map(([k,l,num])=>`<th class="${num?'n':''}" aria-sort="${sortK===k?(sortDir>0?'ascending':'descending'):'none'}"><button type="button" data-s="${k}">${l}${sortK===k?(sortDir>0?' ▲':' ▼'):''}</button></th>`).join('')}</tr></thead>`;
+if(!Y.length){t.innerHTML=head+'<tbody><tr><td colspan="13" class="empty">Ningún deal coincide con los filtros.</td></tr></tbody>';return}
+let body='',cur=null;
+for(const d of Y){if(grp&&d.hunter!==cur){cur=d.hunter;const c=Y.filter(x=>x.hunter===cur);body+=`<tr class="grp"><td colspan="13">${esc(cur)}: ${c.length} deals, ${c.filter(x=>x.tier==='A').length} en prioridad A, ${fmt(c.reduce((a,x)=>a+(x.mrr||0),0))} de MRR</td></tr>`}
+body+=`<tr><td>${esc(d.hunter)}</td><td class="n">${d.rank}</td><td>${esc(d.deal)}</td><td>${esc(d.size)}</td><td>${esc(d.lq)}</td><td>${esc(d.cp)}</td><td><span class="tp ${d.temp}">${esc(d.temp)}</span></td><td>${esc(d.stage)}</td><td>${esc(d.origin)}</td><td class="n">${fmt(d.mrr)}</td><td class="n">${d.score}</td><td><span class="tier t${d.tier}">${d.tier}</span></td><td>${esc(d.act)}</td></tr>`}
+t.innerHTML=head+'<tbody>'+body+'</tbody>';
+}
+document.getElementById('t-leads').addEventListener('click',e=>{const b=e.target.closest('button[data-s]');if(!b)return;const k=b.dataset.s;if(sortK===k)sortDir=-sortDir;else{sortK=k;sortDir=(k==='score'||k==='mrr')?-1:1}renderLeads(filtered())});
+document.getElementById('q').addEventListener('input',()=>renderLeads(filtered()));
+document.getElementById('grp').addEventListener('change',()=>renderLeads(filtered()));
+
+const TABS=['dashboard','leads','respuestas'];
+function route(){const h=location.hash.slice(1),cur=TABS.includes(h)?h:'dashboard';TABS.forEach(t=>{document.getElementById(t).hidden=t!==cur;const a=document.getElementById('tab-'+t);cur===t?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')});document.getElementById('filters').hidden=cur==='respuestas'}
+window.addEventListener('hashchange',route);route();render();
+}
+</script>
+</body>
+</html>
