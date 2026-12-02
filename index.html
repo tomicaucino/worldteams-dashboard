@@ -51,6 +51,9 @@ section[hidden]{display:none}
 .kpi{border-top:3px solid var(--green);padding:10px 2px 0}
 .kpi .num{font-size:clamp(26px,3.4vw,36px);line-height:1.1;white-space:nowrap}
 .kpi small{display:block;color:var(--mute);font-size:13px}
+.kpi.hl{background:var(--green);color:#131313;border-top:6px solid var(--lime);border-radius:0 0 12px 12px;padding:10px 14px 12px;box-shadow:0 8px 22px rgba(20,45,43,.25)}
+.kpi.hl .num{font-size:clamp(34px,4.4vw,48px)}
+.kpi.hl small{color:#131313;font-weight:600}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:28px 40px}
 .panel h2{font-size:20px;margin:0 0 4px}
 .panel .sub{font-size:14px;color:var(--mute);margin:0 0 14px}
@@ -238,8 +241,8 @@ document.getElementById('count').textContent=`${X.length} de ${D.length} deals`;
 const n=X.length,sum=X.reduce((a,d)=>a+(d.mrr||0),0);
 const w=X.reduce((a,d)=>a+(d.mrr||0)*(d.temp==='Hot'?.6:d.temp==='Warm'?.3:d.temp==='Cold'?.1:0),0);
 const hot=X.filter(d=>d.temp==='Hot').length,A=X.filter(d=>d.tier==='A').length,noM=X.filter(d=>d.mrr==null).length,pend=X.filter(d=>d.stage==='Pending').length;
-const K=[[n,'Deals'],[fmt(sum),'MRR potencial'],[fmt(w),'MRR ponderado'],[n?pct(hot/n):'0%','Hot'],[A,'Prioridad A'],[n?pct(pend/n):'0%','En Pending'],[n?pct(noM/n):'0%','Sin MRR']];
-document.getElementById('kpis').innerHTML=K.map(([v,l])=>`<div class="kpi"><div class="num">${v}</div><small>${l}</small></div>`).join('');
+const K=[[n,'Deals'],[fmt(sum),'MRR potencial'],[fmt(w),'MRR ponderado'],[n?pct(hot/n):'0%','Hot'],[A,'Prioridad A, atacar esta semana',1],[n?pct(pend/n):'0%','En Pending'],[n?pct(noM/n):'0%','Sin MRR']];
+document.getElementById('kpis').innerHTML=K.map(([v,l,h])=>`<div class="kpi${h?' hl':''}"><div class="num">${v}</div><small>${l}</small></div>`).join('');
 // matrix
 const PL=['High','Mid','Low'],TL=['Hot','Warm','Cold'];
 let mx=1;const M=PL.map(p=>TL.map(t=>{const s=X.filter(d=>d.lq===p&&d.temp===t);mx=Math.max(mx,s.length);return s}));
